@@ -1,0 +1,537 @@
+================================================================================
+                    DOKUMENTASI ALGORITMA KRIPTOGRAFI
+                        KRIPTO UAS - UDINUS
+================================================================================
+
+MENGAPA 3 ALGORITMA INI?
+================================================================================
+
+Sistem ini menggabungkan 3 algoritma kriptografi yang berbeda untuk menciptakan
+enkripsi berlapis (hybrid encryption) yang lebih kuat:
+
+1. MYSZKOWSKI TRANSPOSITION CIPHER
+   ✓ Mengapa dipilih?
+     - Mengacak posisi karakter (confusion & diffusion)
+     - Cipher klasik yang mudah dipahami konsepnya
+     - Menambah layer keamanan sebelum enkripsi modern
+     - Membuat pattern plaintext tidak terlihat langsung
+
+2. BBSG (Blum Blum Shub Generator) + XOR
+   ✓ Mengapa dipilih?
+     - BBSG menghasilkan keystream yang cryptographically secure
+     - Berbasis matematika yang sulit (quadratic residuosity problem)
+     - XOR sangat cepat dan efisien untuk stream cipher
+     - Kombinasi keduanya = One-Time Pad yang aman (jika seed rahasia)
+
+3. RSA (Public Key Cryptography)
+   ✓ Mengapa dipilih?
+     - Menyelesaikan masalah distribusi kunci (key distribution problem)
+     - Seed BBSG dapat dikirim dengan aman tanpa saluran rahasia
+     - Asimetris: enkripsi dengan public key, dekripsi dengan private key
+     - Standar industri untuk pertukaran kunci
+
+
+KONSEP PENYATUAN 3 ALGORITMA
+================================================================================
+
+MASALAH YANG DISELESAIKAN:
+---------------------------
+❌ Myszkowski saja: Mudah dipecahkan dengan frequency analysis
+❌ XOR saja: Butuh keystream yang benar-benar random dan rahasia
+❌ BBSG saja: Seed harus dikirim dengan aman ke penerima
+❌ RSA saja: Lambat untuk enkripsi data besar
+
+SOLUSI: HYBRID ENCRYPTION
+--------------------------
+✓ Gabungkan kekuatan masing-masing algoritma
+✓ Tutupi kelemahan satu algoritma dengan algoritma lain
+✓ Ciptakan sistem yang lebih aman dan praktis
+
+
+ARSITEKTUR SISTEM (Layer by Layer)
+================================================================================
+
+LAYER 1: PERMUTASI (Myszkowski)
+--------------------------------
+Tujuan: Mengacak posisi karakter plaintext
+Input:  UNIVERSITASDIANNUSWANTORO
+Output: NIAAITNNVANTRDSRUESSIUWOO
+
+Keuntungan:
+  ✓ Menghilangkan pattern plaintext
+  ✓ Membuat frequency analysis lebih sulit
+  ✓ Layer pertahanan pertama
+
+LAYER 2: STREAM ENCRYPTION (BBSG + XOR)
+----------------------------------------
+Tujuan: Enkripsi bit-level dengan keystream pseudo-random
+Input:  NIAAITNNVANTRDSRUESSIUWOO + Keystream dari BBSG
+Output: Ciphertext (binary/hex)
+
+Keuntungan:
+  ✓ Enkripsi yang sangat cepat (operasi XOR)
+  ✓ Keystream dari BBSG secara teoritis aman
+  ✓ Jika seed rahasia, hampir tidak bisa dipecahkan
+
+LAYER 3: KEY PROTECTION (RSA)
+------------------------------
+Tujuan: Mengamankan seed BBSG agar bisa dikirim dengan aman
+Input:  Seed = 5
+Output: Encrypted Seed = 146
+
+Keuntungan:
+  ✓ Seed dapat dikirim melalui saluran tidak aman
+  ✓ Hanya pemilik private key yang bisa dekripsi seed
+  ✓ Menyelesaikan masalah distribusi kunci
+
+
+ALUR LENGKAP
+================================================================================
+
+ENKRIPSI (Pengirim):
+--------------------
+  Plaintext
+     ↓
+  [Layer 1] Myszkowski Cipher
+     ↓
+  Permuted Text
+     ↓
+  [Layer 2] XOR dengan BBSG Keystream (seed=5)
+     ↓
+  Ciphertext
+     ↓
+  [Layer 3] RSA Encrypt Seed
+     ↓
+  Kirim: Ciphertext + Encrypted Seed
+
+
+DEKRIPSI (Penerima):
+--------------------
+  Terima: Ciphertext + Encrypted Seed
+     ↓
+  [Layer 3] RSA Decrypt Seed → seed=5
+     ↓
+  [Layer 2] Generate BBSG Keystream (seed=5)
+     ↓
+  [Layer 2] XOR Ciphertext dengan Keystream
+     ↓
+  Permuted Text
+     ↓
+  [Layer 1] Myszkowski Decrypt
+     ↓
+  Plaintext
+
+
+MENGAPA URUTAN INI?
+================================================================================
+
+1. Myszkowski DULU, baru XOR
+   ✓ Myszkowski mengacak posisi → menghilangkan pattern
+   ✓ XOR mengenkripsi bit → menyembunyikan karakter
+   ✓ Kombinasi: pattern hilang DAN karakter tersembunyi
+
+2. RSA untuk SEED saja, bukan untuk DATA
+   ✓ RSA lambat untuk data besar
+   ✓ RSA cepat untuk data kecil (seed hanya 1 angka)
+   ✓ Efisien: RSA hanya enkripsi seed, XOR enkripsi data
+
+3. BBSG sebagai KEYSTREAM GENERATOR
+   ✓ Deterministik: seed yang sama → keystream yang sama
+   ✓ Penerima bisa regenerate keystream dengan seed yang didekripsi
+   ✓ Tidak perlu kirim keystream (cukup kirim encrypted seed)
+
+
+KEAMANAN BERLAPIS (Defense in Depth)
+================================================================================
+
+Jika attacker mencoba menyerang:
+
+SERANGAN 1: Coba pecahkan Ciphertext langsung
+  → Gagal: Ciphertext hasil XOR dengan keystream random
+  → Butuh keystream untuk dekripsi
+
+SERANGAN 2: Coba dapatkan keystream
+  → Gagal: Keystream di-generate dari seed
+  → Butuh seed untuk generate keystream
+
+SERANGAN 3: Coba dapatkan seed dari Encrypted Seed
+  → Gagal: Seed dienkripsi dengan RSA
+  → Butuh private key untuk dekripsi seed
+  → Memfaktorkan n=187 (dalam implementasi ini mudah, tapi di produksi n=2048bit sangat sulit)
+
+SERANGAN 4: Berhasil dapat seed dan keystream
+  → Masih perlu dekripsi Myszkowski
+  → Butuh tahu kunci Myszkowski ("UDINUS")
+
+KESIMPULAN: Multiple layers of security!
+
+
+KELEBIHAN SISTEM INI
+================================================================================
+
+✓ KEAMANAN BERLAPIS
+  - 3 algoritma berbeda = 3 layer pertahanan
+  - Pecahkan 1 algoritma ≠ pecahkan seluruh sistem
+
+✓ EFISIENSI
+  - RSA hanya untuk seed (kecil, cepat)
+  - XOR untuk data (sangat cepat)
+  - Myszkowski hanya permutasi (cepat)
+
+✓ PRAKTIS
+  - Tidak butuh saluran rahasia untuk kirim seed
+  - Public key bisa dibagikan ke siapa saja
+  - Private key hanya dipegang penerima
+
+✓ EDUCATIONAL VALUE
+  - Menggabungkan cipher klasik dan modern
+  - Memahami konsep hybrid encryption
+  - Belajar bagaimana algoritma saling melengkapi
+
+
+KELEMAHAN (Untuk Pembelajaran)
+================================================================================
+
+⚠️  RSA n=187 terlalu kecil
+    → Produksi: minimal RSA-2048
+
+⚠️  BBSG p=7, q=11 terlalu kecil
+    → Produksi: minimal 512-bit primes
+
+⚠️  Myszkowski mudah dipecahkan jika kunci diketahui
+    → Produksi: gunakan AES atau ChaCha20
+
+⚠️  Tidak ada authentication (MAC/signature)
+    → Produksi: tambahkan HMAC atau digital signature
+
+⚠️  Tidak ada padding scheme
+    → Produksi: gunakan OAEP untuk RSA
+
+
+IMPLEMENTASI PRODUKSI
+================================================================================
+
+Untuk sistem nyata, gunakan:
+  - AES-256-GCM (menggantikan Myszkowski + XOR)
+  - RSA-2048 atau RSA-4096 dengan OAEP (menggantikan RSA sederhana)
+  - Atau gunakan: RSA untuk key exchange + AES untuk data encryption
+  - Tambahkan: HMAC-SHA256 untuk authentication
+  - Library: OpenSSL, libsodium, atau crypto standar
+
+
+================================================================================
+FILE: myszkowski.js
+================================================================================
+
+KONSEP:
+--------
+Myszkowski Transposition Cipher adalah varian dari Columnar Transposition Cipher
+yang menangani kunci dengan huruf berulang secara khusus.
+
+PERBEDAAN DENGAN COLUMNAR BIASA:
+- Columnar biasa: semua kolom dibaca secara terpisah
+- Myszkowski: kolom dengan huruf yang sama dibaca secara row-wise (per baris)
+
+ALGORITMA ENKRIPSI:
+-------------------
+1. Hapus spasi dari plaintext dan ubah ke uppercase
+2. Hitung ranking setiap huruf dalam kunci:
+   - Urutkan huruf unik secara alfabetis
+   - Beri ranking 1, 2, 3, dst
+   - Contoh: UDINUS → D(1), I(2), N(3), S(4), U(5), U(5)
+
+3. Buat tabel dengan:
+   - Jumlah kolom = panjang kunci
+   - Jumlah baris = ceil(panjang plaintext / panjang kunci)
+
+4. Isi tabel row-by-row (baris per baris) dengan plaintext
+
+5. Kelompokkan kolom berdasarkan ranking yang sama
+
+6. Baca ciphertext berdasarkan urutan ranking:
+   - Jika kolom unik (ranking tidak ada duplikat):
+     Baca dari atas ke bawah (column-wise)
+   - Jika kolom duplikat (ranking sama):
+     Baca per baris dari kiri ke kanan (row-wise)
+
+CONTOH:
+Plaintext: UNIVERSITASDIANNUSWANTORO
+Key: UDINUS
+
+Ranking: U(5) D(1) I(2) N(3) U(5) S(4)
+
+Tabel:
+     U(5)  D(1)  I(2)  N(3)  U(5)  S(4)
+R0:   U     N     I     V     E     R
+R1:   S     I     T     A     S     D
+R2:   I     A     N     N     U     S
+R3:   W     A     N     T     O     R
+R4:   O
+
+Pembacaan:
+- Rank 1 (D): N I A A (kolom 1, baca ke bawah)
+- Rank 2 (I): I T N N (kolom 2, baca ke bawah)
+- Rank 3 (N): V A N T (kolom 3, baca ke bawah)
+- Rank 4 (S): R D S R (kolom 5, baca ke bawah)
+- Rank 5 (U,U): UE SS IU WO O (kolom 0 dan 4, baca per baris)
+
+Ciphertext: NIAAITNNVANTRDSRUESSIUWOO
+
+
+ALGORITMA DEKRIPSI:
+-------------------
+1. Hitung dimensi tabel yang sama dengan enkripsi
+2. Hitung berapa sel yang terisi:
+   - Total sel = panjang ciphertext
+   - Baris penuh = floor(total sel / jumlah kolom)
+   - Sel sisa di baris terakhir = total sel % jumlah kolom
+
+3. Untuk setiap kolom, hitung berapa sel yang terisi:
+   - Jika index kolom < sel sisa: baris penuh + 1
+   - Jika tidak: hanya baris penuh
+
+4. Isi tabel dengan urutan ranking yang sama seperti enkripsi:
+   - Kolom unik: isi dari atas ke bawah sebanyak sel yang terisi
+   - Kolom duplikat: isi per baris, cek apakah posisi sel < total sel
+
+5. Baca plaintext row-by-row dari tabel yang sudah terisi
+
+FUNGSI UTAMA:
+-------------
+- getKeyRanks(key): Menghitung ranking setiap posisi dalam kunci
+- myszkowskiEncrypt(plaintext, key): Enkripsi plaintext
+- myszkowskiDecrypt(ciphertext, key): Dekripsi ciphertext
+
+
+================================================================================
+FILE: bbsg.js
+================================================================================
+
+KONSEP:
+--------
+BBSG (Blum Blum Shub Generator) adalah Cryptographically Secure Pseudo-Random
+Number Generator (CSPRNG) yang menghasilkan keystream untuk XOR cipher.
+
+KEAMANAN:
+- Berbasis masalah matematika yang sulit (quadratic residuosity problem)
+- Secara teoritis aman jika p dan q adalah bilangan prima yang besar
+- Dalam implementasi ini menggunakan nilai kecil untuk demo
+
+ALGORITMA:
+----------
+1. Input:
+   - seed: nilai awal (x₀)
+   - p, q: bilangan prima
+   - length: panjang keystream yang dibutuhkan
+
+2. Hitung n = p × q
+
+3. Untuk setiap iterasi i dari 0 sampai length-1:
+   - x = (x × x) mod n  (kuadratkan x lalu mod n)
+   - ambil byte terakhir: x mod 256
+   - masukkan ke keystream
+
+4. Return array keystream
+
+CONTOH:
+seed = 5, p = 7, q = 11, length = 5
+n = 7 × 11 = 77
+
+Iterasi 0: x = (5 × 5) mod 77 = 25,  ks[0] = 25 mod 256 = 25
+Iterasi 1: x = (25 × 25) mod 77 = 9, ks[1] = 9 mod 256 = 9
+Iterasi 2: x = (9 × 9) mod 77 = 4,   ks[2] = 4 mod 256 = 4
+...
+
+CATATAN:
+- Untuk keamanan nyata, gunakan p dan q yang sangat besar (ratusan bit)
+- seed harus rahasia dan tidak dapat diprediksi
+
+
+================================================================================
+FILE: xor.js
+================================================================================
+
+KONSEP:
+--------
+XOR (Exclusive OR) Cipher adalah stream cipher sederhana yang menggunakan
+operasi XOR bitwise antara plaintext dan keystream.
+
+SIFAT XOR:
+- A ⊕ B ⊕ B = A (self-inverse)
+- Enkripsi dan dekripsi menggunakan operasi yang sama
+- Jika keystream benar-benar random, cipher ini sangat aman (One-Time Pad)
+
+ALGORITMA:
+----------
+1. Input:
+   - text: plaintext (untuk enkripsi) atau ciphertext (untuk dekripsi)
+   - keystream: array byte dari BBSG
+
+2. Untuk setiap karakter di posisi i:
+   - Ambil kode ASCII karakter: t = text.charCodeAt(i)
+   - Ambil byte keystream: k = keystream[i]
+   - XOR keduanya: result = t ⊕ k
+   - Konversi kembali ke karakter: String.fromCharCode(result)
+
+3. Return hasil XOR
+
+CONTOH:
+text = "AB", keystream = [25, 9]
+
+Enkripsi:
+- 'A' = 65, 65 ⊕ 25 = 88 = 'X'
+- 'B' = 66, 66 ⊕ 9 = 75 = 'K'
+- Hasil: "XK"
+
+Dekripsi (gunakan keystream yang sama):
+- 'X' = 88, 88 ⊕ 25 = 65 = 'A'
+- 'K' = 75, 75 ⊕ 9 = 66 = 'B'
+- Hasil: "AB"
+
+CATATAN:
+- Keystream HARUS sama panjang dengan text
+- Keystream TIDAK BOLEH digunakan ulang (reuse attack)
+
+
+================================================================================
+FILE: rsa.js
+================================================================================
+
+KONSEP:
+--------
+RSA (Rivest-Shamir-Adleman) adalah algoritma kriptografi asimetris yang
+menggunakan sepasang kunci: public key dan private key.
+
+DALAM SISTEM INI:
+- Digunakan untuk mengenkripsi seed BBSG
+- Seed yang terenkripsi dapat dikirim bersama ciphertext
+- Penerima mendekripsi seed dengan private key untuk regenerasi keystream
+
+KOMPONEN KUNCI:
+- Public Key: (e, n) - untuk enkripsi
+- Private Key: (d, n) - untuk dekripsi
+- n = p × q (p dan q adalah bilangan prima)
+- e dan d adalah pasangan eksponen (e×d ≡ 1 mod φ(n))
+
+ALGORITMA ENKRIPSI:
+-------------------
+c = m^e mod n
+
+Dimana:
+- m = message (seed)
+- e = public exponent
+- n = modulus
+- c = ciphertext
+
+ALGORITMA DEKRIPSI:
+-------------------
+m = c^d mod n
+
+Dimana:
+- c = ciphertext
+- d = private exponent
+- n = modulus
+- m = message (seed)
+
+FUNGSI modPow:
+--------------
+Menghitung (base^exp) mod mod secara efisien menggunakan:
+- Binary exponentiation (square-and-multiply)
+- BigInt untuk menangani angka besar
+- Kompleksitas: O(log exp)
+
+CONTOH:
+Public Key: e=7, n=187
+Private Key: d=23, n=187
+Message (seed): 5
+
+Enkripsi:
+c = 5^7 mod 187 = 78125 mod 187 = 146
+
+Dekripsi:
+m = 146^23 mod 187 = 5
+
+CATATAN:
+- Implementasi ini untuk demo, nilai n sangat kecil (187)
+- Untuk keamanan nyata, gunakan n minimal 2048 bit
+- Dalam produksi, gunakan library kriptografi standar (crypto, OpenSSL)
+
+
+================================================================================
+FILE: main.js
+================================================================================
+
+KONSEP:
+--------
+File utama yang mengintegrasikan semua algoritma dalam satu sistem enkripsi
+hybrid yang lengkap.
+
+ALUR LENGKAP:
+-------------
+
+TAHAP ENKRIPSI:
+1. Plaintext dienkripsi dengan Myszkowski Cipher → M1
+2. Generate keystream dengan BBSG menggunakan seed → KS
+3. XOR M1 dengan KS → Ciphertext
+4. Enkripsi seed dengan RSA → Encrypted Seed
+
+TAHAP DEKRIPSI:
+1. Dekripsi encrypted seed dengan RSA → Seed
+2. Generate keystream dengan BBSG menggunakan seed → KS2
+3. XOR Ciphertext dengan KS2 → M2
+4. Dekripsi M2 dengan Myszkowski Cipher → Plaintext
+
+PARAMETER SISTEM:
+-----------------
+- PLAINTEXT: "UNIVERSITASDIANNUSWANTORO"
+- KEY (Myszkowski): "UDINUS"
+- RSA Public Key: e=7, n=187
+- RSA Private Key: d=23, n=187
+- BBSG seed: 5
+- BBSG primes: p=7, q=11
+
+OUTPUT:
+-------
+- Myszkowski Cipher: NIAAITNNVANTRDSRUESSIUWOO
+- Encrypted Seed: 146
+- FINAL PLAINTEXT: UNIVERSITASDIANNUSWANTORO
+
+KEAMANAN SISTEM:
+----------------
+1. Myszkowski: Keamanan klasik, mudah dipecahkan dengan frequency analysis
+2. BBSG + XOR: Aman jika seed rahasia dan p,q cukup besar
+3. RSA: Melindungi seed, aman jika n cukup besar
+4. Kombinasi: Memberikan multiple layers of security
+
+KELEMAHAN (untuk pembelajaran):
+--------------------------------
+- Nilai RSA (n=187) terlalu kecil, mudah difaktorkan
+- BBSG menggunakan p,q kecil, tidak aman untuk produksi
+- Myszkowski mudah dipecahkan jika pola diketahui
+
+UNTUK PRODUKSI:
+---------------
+- Gunakan RSA minimal 2048-bit
+- Gunakan BBSG dengan p,q minimal 512-bit
+- Pertimbangkan algoritma modern: AES, ChaCha20, dll
+- Gunakan library kriptografi standar yang sudah diaudit
+
+
+================================================================================
+KESIMPULAN
+================================================================================
+
+Sistem ini mendemonstrasikan konsep kriptografi hybrid yang menggabungkan:
+- Classical Cipher (Myszkowski)
+- Stream Cipher (XOR + BBSG)
+- Public Key Cryptography (RSA)
+
+Setiap komponen memiliki peran spesifik:
+- Myszkowski: Permutasi data
+- BBSG: Generasi keystream pseudo-random
+- XOR: Enkripsi stream yang cepat
+- RSA: Pertukaran kunci (seed) yang aman
+
+Implementasi ini untuk tujuan edukasi dan memahami konsep dasar kriptografi.
+
+================================================================================
